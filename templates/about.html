@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}About Us — HarvestBridge{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">About the Project</span>
+    <h1>Simple, Explainable Technology for Social Impact</h1>
+    <p>
+      HarvestBridge is a third-semester Computer Science &amp; Engineering (AI &amp; ML) project demonstrating
+      how clean web engineering, SQLite databases, explainable recommendation algorithms, and IoT-ready maps
+      can help reduce food waste and organise emergency relief groceries.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container two-col">
+    <div class="card">
+      <h2>Problem Statement</h2>
+      <p>
+        Restaurants, bakeries, and event caterers often discard safe surplus food simply because they lack a fast way
+        to alert nearby NGOs before the safe pickup window expires. Separately, during floods and storms, individual
+        citizens want to donate dry groceries like rice, wheat, pulses, and sugar, but struggle to coordinate collection
+        with relief teams.
+      </p>
+      <p>
+        This platform bridges both problems in one modular Flask application—while keeping perishable food rescue
+        strictly separate from non-perishable calamity relief supplies.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Our Engineering Principles</h2>
+      <ul class="check-list">
+        <li><strong>Beginner-Friendly Stack:</strong> HTML, CSS, JavaScript, Python, Flask, SQLite, Scikit-learn, and Leaflet.js.</li>
+        <li><strong>Honest AIML Prototype:</strong> Transparent weighted rules + TF-IDF similarity instead of black-box claims.</li>
+        <li><strong>Clear Safety Boundaries:</strong> Food inspection and safety remain the responsibility of donors and NGOs.</li>
+        <li><strong>Transparent Demo Data:</strong> Seeded NGOs, metrics, and GPS coordinates are clearly marked as simulations.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section section-cream">
+  <div class="container">
+    <div class="section-header">
+      <span class="eyebrow">Architecture Overview</span>
+      <h2>Technology Stack &amp; File Separation</h2>
+    </div>
+    <div class="stack-grid">
+      <div class="stack-card">
+        <span class="stack-tag">Frontend</span>
+        <h3>HTML, CSS &amp; Vanilla JS</h3>
+        <p>Responsive Jinja2 templates, custom forest-green design system, interactive SVG/Canvas dashboard charts, and Leaflet.js maps.</p>
+      </div>
+      <div class="stack-card">
+        <span class="stack-tag">Backend</span>
+        <h3>Python &amp; Flask</h3>
+        <p>Clean routing, session-based authentication, role-based access control for Donors and NGOs, and REST endpoint for ESP32 GPS pings.</p>
+      </div>
+      <div class="stack-card">
+        <span class="stack-tag">Database</span>
+        <h3>SQLite3</h3>
+        <p>Relational schema covering users, donors, NGOs, donation categories, donations, status audit logs, deliveries, and contact messages.</p>
+      </div>
+      <div class="stack-card">
+        <span class="stack-tag">AIML Layer</span>
+        <h3>Rules + Scikit-learn</h3>
+        <p>Separated inside <code>recommendation.py</code> and <code>food_risk.py</code> using <code>TfidfVectorizer</code> and cosine similarity.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="card note-banner">
+      <div>
+        <h3>Current AIML Engine Status</h3>
+        <p><strong>Mode:</strong> {{ engine.mode }}</p>
+        <p>{{ engine.note }}</p>
+      </div>
+      <a href="{{ url_for('aiml') }}" class="btn btn-primary">Explore AIML Page</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'register' %}Register{% else %}Sign In{% endif %} — HarvestBridge{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="container auth-grid">
+    <div class="auth-card card">
+      <div class="auth-tabs">
+        <a href="{{ url_for('login') }}" class="{% if mode == 'login' %}active{% endif %}">Sign In</a>
+        <a href="{{ url_for('register') }}" class="{% if mode == 'register' %}active{% endif %}">Create Account</a>
+      </div>
+
+      {% if mode == 'login' %}
+        <h1>Welcome Back</h1>
+        <p class="auth-sub">Sign in to manage surplus food donations, relief groceries, or NGO pickups.</p>
+        <form method="POST" action="{{ url_for('login', next=request.args.get('next', '')) }}" class="form-stack">
+          <div class="form-group">
+            <label for="login-email">Email Address</label>
+            <input type="email" id="login-email" name="email" placeholder="name@example.com" required>
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" name="password" placeholder="Enter your password" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        </form>
+        <p class="auth-switch">Don't have an account? <a href="{{ url_for('register') }}">Register here</a></p>
+      {% else %}
+        <h1>Create Your Account</h1>
+        <p class="auth-sub">Choose whether you are registering as a Restaurant Donor, Individual Donor, or NGO.</p>
+        <form method="POST" action="{{ url_for('register') }}" class="form-stack" id="registerForm">
+          <div class="form-group">
+            <label>Account Type *</label>
+            <div class="role-selector">
+              <label class="role-option">
+                <input type="radio" name="role" value="donor" {% if preset_type != 'ngo' %}checked{% endif %} onchange="toggleRoleFields()">
+                <span>Donor</span>
+              </label>
+              <label class="role-option">
+                <input type="radio" name="role" value="ngo" {% if preset_type == 'ngo' %}checked{% endif %} onchange="toggleRoleFields()">
+                <span>NGO</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="reg-name">Full Name / Contact Person *</label>
+              <input type="text" id="reg-name" name="name" placeholder="e.g., Asha Menon" required>
+            </div>
+            <div class="form-group">
+              <label for="reg-phone">Phone Number *</label>
+              <input type="text" id="reg-phone" name="phone" placeholder="+91-98765-00000" required>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="reg-email">Email Address *</label>
+              <input type="email" id="reg-email" name="email" placeholder="you@domain.com" required>
+            </div>
+            <div class="form-group">
+              <label for="reg-password">Password (min 6 chars) *</label>
+              <input type="password" id="reg-password" name="password" minlength="6" placeholder="Create password" required>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="reg-city">City *</label>
+              <input type="text" id="reg-city" name="city" placeholder="e.g., Bengaluru" required>
+            </div>
+            <div class="form-group">
+              <label for="reg-address">Area / Street Address</label>
+              <input type="text" id="reg-address" name="address" placeholder="e.g., Indiranagar 100ft Road">
+            </div>
+          </div>
+
+          <!-- Donor-specific fields -->
+          <div id="donorFields" class="conditional-fields">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="donor-type">Donor Category</label>
+                <select id="donor-type" name="donor_type" onchange="toggleDonorOrgLabel()">
+                  <option value="restaurant" {% if preset_type == 'restaurant' %}selected{% endif %}>Restaurant / Food Business</option>
+                  <option value="individual" {% if preset_type == 'individual' %}selected{% endif %}>Individual / Citizen Relief Donor</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="donor-org" id="donorOrgLabel">Restaurant / Business Name</label>
+                <input type="text" id="donor-org" name="donor_org_name" placeholder="Optional for individuals">
+              </div>
+            </div>
+          </div>
+
+          <!-- NGO-specific fields -->
+          <div id="ngoFields" class="conditional-fields" style="display: none;">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="org-name">NGO Organisation Name *</label>
+                <input type="text" id="org-name" name="org_name" placeholder="e.g., Seva Food Trust">
+              </div>
+              <div class="form-group">
+                <label for="capacity-kg">Pickup Capacity (kg)</label>
+                <input type="number" id="capacity-kg" name="capacity_kg" value="200" min="10" step="10">
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="service-area">Service Neighbourhoods</label>
+                <input type="text" id="service-area" name="service_area" placeholder="e.g., Jayanagar, BTM, Koramangala">
+              </div>
+              <div class="form-group">
+                <label for="accepted-modules">Accepted Modules</label>
+                <select id="accepted-modules" name="accepted_modules">
+                  <option value="both">Both Food Waste &amp; Relief Groceries</option>
+                  <option value="food_waste">Food Waste Management Only</option>
+                  <option value="calamity_relief">Natural Calamity Relief Only</option>
+                </select>
+              </div>
+            </div>
+            {% if categories %}
+            <div class="form-group">
+              <label>Accepted Donation Categories</label>
+              <div class="checkbox-grid">
+                {% for cat in categories %}
+                  <label class="checkbox-pill">
+                    <input type="checkbox" name="accepted_categories" value="{{ cat.name }}" checked>
+                    <span>{{ cat.name }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+            <div class="form-group">
+              <label for="ngo-desc">Short Description</label>
+              <textarea id="ngo-desc" name="description" rows="2" placeholder="Briefly describe your community service focus"></textarea>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <!-- Demo Credentials Panel -->
+    <aside class="auth-side">
+      <div class="card demo-panel">
+        <span class="demo-badge">For College Demo &amp; Review</span>
+        <h3>Sample Login Accounts</h3>
+        <p>All accounts below are pre-seeded in SQLite with password <code>demo1234</code>.</p>
+
+        <div class="cred-item">
+          <div>
+            <strong>Restaurant Donor (Food Waste)</strong>
+            <span>restaurant@demo.local</span>
+          </div>
+          <button type="button" class="btn btn-xs btn-outline" onclick="fillDemo('restaurant@demo.local')">Fill</button>
+        </div>
+        <div class="cred-item">
+          <div>
+            <strong>Individual Donor (Relief Groceries)</strong>
+            <span>individual@demo.local</span>
+          </div>
+          <button type="button" class="btn btn-xs btn-outline" onclick="fillDemo('individual@demo.local')">Fill</button>
+        </div>
+        <div class="cred-item">
+          <div>
+            <strong>NGO Coordinator (Accept / Deliver)</strong>
+            <span>ngo@demo.local</span>
+          </div>
+          <button type="button" class="btn btn-xs btn-outline" onclick="fillDemo('ngo@demo.local')">Fill</button>
+        </div>
+
+        <p class="cred-note">
+          You can also register a brand-new Donor or NGO account anytime — it is stored permanently in <code>database/food_donation.db</code>.
+        </p>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function fillDemo(email) {
+    const emailInput = document.getElementById('login-email');
+    const pwInput = document.getElementById('login-password');
+    if (emailInput && pwInput) {
+      emailInput.value = email;
+      pwInput.value = 'demo1234';
+      emailInput.focus();
+    } else {
+      window.location.href = "{{ url_for('login') }}";
+    }
+  }
+  function toggleRoleFields() {
+    const selected = document.querySelector('input[name="role"]:checked');
+    const isNgo = selected && selected.value === 'ngo';
+    const donorBox = document.getElementById('donorFields');
+    const ngoBox = document.getElementById('ngoFields');
+    if (donorBox) donorBox.style.display = isNgo ? 'none' : 'block';
+    if (ngoBox) ngoBox.style.display = isNgo ? 'block' : 'none';
+  }
+  function toggleDonorOrgLabel() {
+    const sel = document.getElementById('donor-type');
+    const lbl = document.getElementById('donorOrgLabel');
+    if (sel && lbl) {
+      lbl.textContent = sel.value === 'individual' ? 'Household / Label (Optional)' : 'Restaurant / Business Name';
+    }
+  }
+  toggleRoleFields();
+</script>
+{% endblock %}

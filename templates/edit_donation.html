@@ -1,0 +1,69 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Edit Donation {{ donation.donation_code }} — HarvestBridge{% endblock %}
+
+{% block dashboard_content %}
+<div class="dash-header">
+  <div>
+    <span class="eyebrow">Edit Donation &bull; {{ donation.donation_code }}</span>
+    <h1>{{ donation.item_name }}</h1>
+    <p class="subtext">Status: {{ donation.current_status }} &bull; Risk score recalculates automatically on save.</p>
+  </div>
+  <a href="{{ url_for('donor_dashboard') }}" class="btn btn-outline btn-sm">Back to Dashboard</a>
+</div>
+
+<div class="card max-w-form">
+  <form method="POST" action="{{ url_for('edit_donation', donation_id=donation.id) }}" class="form-stack">
+    <div class="form-group">
+      <label for="ed-name">Item Name *</label>
+      <input type="text" id="ed-name" name="item_name" value="{{ donation.item_name }}" required>
+    </div>
+
+    <div class="form-group">
+      <label for="ed-desc">Description</label>
+      <textarea id="ed-desc" name="description" rows="3">{{ donation.description or '' }}</textarea>
+    </div>
+
+    <div class="form-row-3">
+      <div class="form-group">
+        <label for="ed-qty">Quantity *</label>
+        <input type="number" id="ed-qty" name="quantity" min="0.5" step="0.5" value="{{ donation.quantity }}" required>
+      </div>
+      <div class="form-group">
+        <label for="ed-unit">Unit</label>
+        <input type="text" id="ed-unit" name="unit" value="{{ donation.unit }}" required>
+      </div>
+      <div class="form-group">
+        <label for="ed-hours">Pickup Window (hrs)</label>
+        <input type="number" id="ed-hours" name="availability_hours" min="0.5" step="0.5" value="{{ donation.availability_hours or 24 }}">
+      </div>
+    </div>
+
+    <div class="form-row-2">
+      <div class="form-group">
+        <label for="ed-storage">Storage Type</label>
+        <input type="text" id="ed-storage" name="storage_type" value="{{ donation.storage_type or '' }}">
+      </div>
+      <div class="form-group">
+        <label for="ed-phone">Contact Phone *</label>
+        <input type="text" id="ed-phone" name="contact_phone" value="{{ donation.contact_phone }}" required>
+      </div>
+    </div>
+
+    <div class="form-row-2">
+      <div class="form-group">
+        <label for="ed-loc">Pickup Location *</label>
+        <input type="text" id="ed-loc" name="pickup_location" value="{{ donation.pickup_location }}" required>
+      </div>
+      <div class="form-group">
+        <label for="ed-city">City *</label>
+        <input type="text" id="ed-city" name="city" value="{{ donation.city }}" required>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+      <a href="{{ url_for('donor_dashboard') }}" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}HarvestBridge — Turning Surplus Food Into Hope{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy reveal">
+      <span class="eyebrow">Smart Food Waste Reduction &amp; Food Donation Platform</span>
+      <h1>Turning Surplus Food Into Hope.</h1>
+      <p class="hero-lead">
+        HarvestBridge connects restaurants, individual citizens, and local NGOs on one clean digital platform—reducing
+        daily food wastage and coordinating essential grocery relief during floods, storms, and natural calamities.
+      </p>
+      <div class="hero-actions">
+        <a href="{{ url_for('food_waste') }}" class="btn btn-primary btn-lg">Donate Surplus Food</a>
+        <a href="{{ url_for('calamity_relief') }}" class="btn btn-accent btn-lg">Donate Relief Groceries</a>
+      </div>
+      <div class="hero-meta">
+        <span><strong>2 Dedicated Modules</strong> for food surplus &amp; relief</span>
+        <span><strong>Explainable AIML</strong> NGO matching</span>
+        <span><strong>SQLite-Backed</strong> working prototype</span>
+      </div>
+    </div>
+
+    <div class="hero-visual reveal">
+      <img src="{{ url_for('static', filename='images/hero-visual.svg') }}" alt="Diagram showing surplus food and relief groceries matched to local NGOs">
+    </div>
+  </div>
+</section>
+
+<!-- Impact Statistics (Explicit Demonstration Data) -->
+<section class="stats-strip">
+  <div class="container">
+    <div class="section-inline-note">
+      <span class="demo-badge">Demonstration Data</span>
+      <span>Metrics below are computed live from seeded sample records inside our local SQLite database.</span>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-tile">
+        <span class="stat-value">{{ stats.total_donations }}</span>
+        <span class="stat-label">Total Logged Donations</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-value">{{ stats.total_meals_est }}</span>
+        <span class="stat-label">Food Surplus Units Logged</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-value">{{ stats.total_relief_units }}</span>
+        <span class="stat-label">Relief Grocery Units (kg/kits)</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-value">{{ stats.ngo_count }}</span>
+        <span class="stat-label">Sample NGO Profiles</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Project Overview & Two Donation Modules -->
+<section class="section">
+  <div class="container">
+    <div class="section-header center">
+      <span class="eyebrow">Two Separate Workflows</span>
+      <h2>Designed for Both Daily Food Rescue and Emergency Relief</h2>
+      <p>
+        Perishable restaurant surplus and shelf-stable relief groceries have completely different handling timelines.
+        Our platform keeps them visually and operationally distinct.
+      </p>
+    </div>
+
+    <div class="module-cards-grid">
+      <article class="module-card module-food reveal">
+        <div class="module-card-top">
+          <span class="module-tag tag-forest">Module 01</span>
+          <div class="icon-box icon-forest">
+            <svg viewBox="0 0 24 24"><path d="M12 2C7 5 5 9.5 5 14a7 7 0 0 0 14 0c0-4.5-2-9-7-12Z"/><path d="M12 9v8"/></svg>
+          </div>
+        </div>
+        <h3>Food Waste Management</h3>
+        <p>
+          Built for restaurants, cafes, bakeries, and catering teams to list untouched surplus food with pickup windows,
+          storage conditions, and instant priority review.
+        </p>
+        <ul class="check-list">
+          <li>Restaurant registration, donation submission &amp; editing</li>
+          <li>Rule-based food-risk review &amp; urgency prioritisation</li>
+          <li>Instant NGO recommendations with explanation</li>
+        </ul>
+        <a href="{{ url_for('food_waste') }}" class="btn btn-primary">Open Food Waste Module</a>
+      </article>
+
+      <article class="module-card module-relief reveal">
+        <div class="module-card-top">
+          <span class="module-tag tag-amber">Module 02</span>
+          <div class="icon-box icon-amber">
+            <svg viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+          </div>
+        </div>
+        <h3>Natural Calamity Relief Management</h3>
+        <p>
+          Dedicated to individuals donating sealed dry groceries—rice, wheat, pulses, sugar, and ration kits—for
+          community relief coordination during floods and storms.
+        </p>
+        <ul class="check-list check-amber">
+          <li>Individual citizen donor workflow kept visually separate</li>
+          <li>Structured grocery categories &amp; dry-storage logging</li>
+          <li>NGO acceptance, collection &amp; delivery tracking</li>
+        </ul>
+        <a href="{{ url_for('calamity_relief') }}" class="btn btn-accent">Open Relief Module</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="section section-cream">
+  <div class="container">
+    <div class="section-header center">
+      <span class="eyebrow">Simple 4-Step Flow</span>
+      <h2>How It Works</h2>
+      <p>Every donation moves through a traceable lifecycle saved directly inside SQLite.</p>
+    </div>
+
+    <div class="steps-grid">
+      <div class="step-card">
+        <span class="step-num">01</span>
+        <h4>Register &amp; List</h4>
+        <p>Restaurants or individual donors post surplus food or dry groceries with location, quantity, and storage details.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">02</span>
+        <h4>Risk &amp; NGO Match</h4>
+        <p>Our transparent rule-based + Scikit-learn TF-IDF matcher ranks nearby NGOs and prioritises urgent pickups.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">03</span>
+        <h4>NGO Review &amp; Pickup</h4>
+        <p>NGOs accept or reject requests from their dashboard and advance status from Pending to Accepted to Collected.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">04</span>
+        <h4>Track to Delivery</h4>
+        <p>Track status history and view Leaflet.js vehicle routing (clearly labelled simulation or ESP32 hardware feed).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Sample NGOs -->
+<section class="section">
+  <div class="container">
+    <div class="section-header row-between">
+      <div>
+        <span class="eyebrow">Sample Organisations (Demo)</span>
+        <h2>Featured NGO Profiles</h2>
+        <p>Fictional demonstration organisations used to test matching, dashboards, and delivery workflows.</p>
+      </div>
+      <a href="{{ url_for('aiml') }}" class="btn btn-outline">Try AIML Matcher</a>
+    </div>
+
+    <div class="ngo-cards-grid">
+      {% for ngo in featured_ngos %}
+      <article class="ngo-card">
+        <div class="ngo-card-head">
+          <span class="demo-badge">Sample NGO</span>
+          <span class="module-pill {% if ngo.accepted_modules == 'calamity_relief' %}pill-amber{% elif ngo.accepted_modules == 'food_waste' %}pill-forest{% else %}pill-sage{% endif %}">
+            {% if ngo.accepted_modules == 'both' %}Food &amp; Relief{% elif ngo.accepted_modules == 'food_waste' %}Food Waste{% else %}Calamity Relief{% endif %}
+          </span>
+        </div>
+        <h3>{{ ngo.organization_name }}</h3>
+        <p class="ngo-desc">{{ ngo.description }}</p>
+        <dl class="ngo-meta">
+          <div><dt>Service Area</dt><dd>{{ ngo.service_area }}</dd></div>
+          <div><dt>Est. Capacity</dt><dd>{{ ngo.capacity_kg|int }} kg</dd></div>
+        </dl>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Recent Activity Snapshot -->
+<section class="section section-cream">
+  <div class="container">
+    <div class="section-header row-between">
+      <div>
+        <span class="eyebrow">Database Snapshot</span>
+        <h2>Recent Logged Donations</h2>
+      </div>
+      <a href="{{ url_for('tracking') }}" class="btn btn-outline">Track All Donations</a>
+    </div>
+    <div class="card table-card">
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Item</th>
+              <th>Module</th>
+              <th>Quantity</th>
+              <th>City</th>
+              <th>Priority</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in recent_donations %}
+            <tr>
+              <td><a href="{{ url_for('tracking', code=d.donation_code) }}" class="code-link">{{ d.donation_code }}</a></td>
+              <td><strong>{{ d.item_name }}</strong><div class="subtext">{{ d.category_name }}</div></td>
+              <td>
+                <span class="module-pill {% if d.module_type == 'calamity_relief' %}pill-amber{% else %}pill-forest{% endif %}">
+                  {{ 'Calamity Relief' if d.module_type == 'calamity_relief' else 'Food Waste' }}
+                </span>
+              </td>
+              <td>{{ d.quantity|int if d.quantity == d.quantity|int else d.quantity }} {{ d.unit }}</td>
+              <td>{{ d.city }}</td>
+              <td><span class="priority-pill priority-{{ d.priority_level|lower }}">{{ d.priority_level }}</span></td>
+              <td><span class="status-pill status-{{ d.current_status|lower }}">{{ d.current_status }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Call to Action Band -->
+<section class="cta-band">
+  <div class="container cta-row">
+    <div>
+      <h2>Explore the Full Working Workflow</h2>
+      <p>Sign in using the demo restaurant, citizen, or NGO accounts—or register your own account right in SQLite.</p>
+    </div>
+    <div class="cta-actions">
+      <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Create Account</a>
+      <a href="{{ url_for('login') }}" class="btn btn-light btn-lg">Sign In with Demo Account</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

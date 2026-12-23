@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Donation Tracking — HarvestBridge{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Lifecycle Tracking</span>
+    <h1>Donation Tracking</h1>
+    <p>Follow every food surplus and relief grocery donation through Pending &rarr; Accepted &rarr; Collected &rarr; Delivered.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <!-- Lookup Bar -->
+    <div class="card tracking-search">
+      <form method="GET" action="{{ url_for('tracking') }}" class="search-row">
+        <input type="text" name="code" value="{{ search_code }}" placeholder="Enter donation code (e.g., FD-DEMO-102 or CR-DEMO-201)">
+        <button type="submit" class="btn btn-primary">Lookup Code</button>
+        <div class="filter-pills">
+          <a href="{{ url_for('tracking') }}" class="btn btn-xs {% if module_filter == 'all' %}btn-primary{% else %}btn-outline{% endif %}">All</a>
+          <a href="{{ url_for('tracking', module='food_waste') }}" class="btn btn-xs {% if module_filter == 'food_waste' %}btn-primary{% else %}btn-outline{% endif %}">Food</a>
+          <a href="{{ url_for('tracking', module='calamity_relief') }}" class="btn btn-xs {% if module_filter == 'calamity_relief' %}btn-accent{% else %}btn-outline{% endif %}">Relief</a>
+        </div>
+      </form>
+    </div>
+
+    <div class="tracking-grid mt-lg">
+      <!-- Donation List -->
+      <div class="card">
+        <h3>All Logged Donations</h3>
+        <div class="compact-list mt-sm">
+          {% for d in donations %}
+          <a href="{{ url_for('tracking', code=d.donation_code, module=module_filter) }}" class="compact-item tracking-list-item {% if selected and selected.donation_code == d.donation_code %}active{% endif %}">
+            <div>
+              <span class="code-link">{{ d.donation_code }}</span>
+              <strong>{{ d.item_name }}</strong>
+              <span class="subtext">{{ d.quantity|int if d.quantity == d.quantity|int else d.quantity }} {{ d.unit }} &bull; {{ d.city }}</span>
+            </div>
+            <span class="status-pill status-{{ d.current_status|lower }}">{{ d.current_status }}</span>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Selected Donation Details & Progress -->
+      <div class="card">
+        {% if selected %}
+          <div class="card-header-line">
+            <div>
+              <span class="module-pill {% if selected.module_type == 'calamity_relief' %}pill-amber{% else %}pill-forest{% endif %}">
+                {{ 'Natural Calamity Relief' if selected.module_type == 'calamity_relief' else 'Food Waste Management' }}
+              </span>
+              <h2 class="mt-xs">{{ selected.item_name }}</h2>
+              <p class="subtext">Tracking Code: <strong>{{ selected.donation_code }}</strong> &bull; {{ selected.category_name }}</p>
+            </div>
+            <span class="status-pill status-{{ selected.current_status|lower }}">{{ selected.current_status }}</span>
+          </div>
+
+          {% set stage_order = ['Pending', 'Accepted', 'Collected', 'Delivered'] %}
+          {% set current_idx = stage_order.index(selected.current_status) if selected.current_status in stage_order else -1 %}
+          <div class="stepper" role="list" aria-label="Donation progress">
+            {% for step in stage_order %}
+              {% set idx = loop.index0 %}
+              <div class="step-dot-wrap {% if current_idx >= idx %}done{% endif %} {% if current_idx == idx %}current{% endif %}" role="listitem">
+                <div class="step-dot">{{ idx + 1 }}</div>
+                <span>{{ step }}</span>
+              </div>
+            {% endfor %}
+          </div>
+
+          {% if selected.current_status == 'Rejected' %}
+            <div class="auth-prompt prompt-amber">
+              <p><strong>Status: Rejected</strong> — This request could not be accepted by the reviewing NGO.</p>
+            </div>
+          {% endif %}
+
+          <dl class="detail-grid mt-md">
+            <div><dt>Quantity</dt><dd>{{ selected.quantity|int if selected.quantity == selected.quantity|int else selected.quantity }} {{ selected.unit }}</dd></div>
+            <div><dt>Priority / Risk Score</dt><dd>{{ selected.priority_level }} ({{ selected.risk_score }}/100)</dd></div>
+            <div><dt>Pickup Location</dt><dd>{{ selected.pickup_location }}, {{ selected.city }}</dd></div>
+            <div><dt>Storage Type</dt><dd>{{ selected.storage_type or 'Standard' }}</dd></div>
+            <div><dt>Donor</dt><dd>{{ selected.donor_org_name or selected.donor_user_name }}</dd></div>
+            <div><dt>Assigned NGO</dt><dd>{{ selected.ngo_name or 'Awaiting NGO Acceptance' }}</dd></div>
+          </dl>
+
+          <div class="btn-row mt-md">
+            <a href="{{ url_for('vehicle_tracking', code=selected.donation_code) }}" class="btn btn-primary btn-sm">Open Vehicle Map</a>
+          </div>
+
+          <h3 class="mt-lg">Status History Log (SQLite)</h3>
+          <ol class="timeline">
+            {% for log in timeline %}
+            <li class="timeline-item">
+              <span class="timeline-marker"></span>
+              <div>
+                <div class="timeline-head">
+                  <strong>{{ log.status }}</strong>
+                  <span class="subtext">{{ log.updated_at }}</span>
+                </div>
+                <p>{{ log.notes }}</p>
+                {% if log.updated_by_name %}
+                  <span class="subtext">Updated by {{ log.updated_by_name }} ({{ log.updated_by_role|upper }})</span>
+                {% endif %}
+              </div>
+            </li>
+            {% else %}
+              <li class="subtext">No status log entries yet.</li>
+            {% endfor %}
+          </ol>
+        {% else %}
+          <div class="empty-state">
+            <h3>No Donation Found</h3>
+            <p class="subtext">Check the tracking code or pick a donation from the list on the left.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

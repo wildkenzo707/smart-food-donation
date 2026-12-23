@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block body_class %}dashboard-page{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  <aside class="dashboard-sidebar" aria-label="Dashboard navigation">
+    <div class="sidebar-profile">
+      <div class="avatar-circle">
+        {{ (active_user.name[:1] if active_user else 'U')|upper }}
+      </div>
+      <div>
+        <strong>{{ active_user.name if active_user else 'Guest' }}</strong>
+        <span class="role-pill">
+          {% if active_user and active_user.role == 'ngo' %}
+            NGO Account
+          {% elif active_user and active_user.donor %}
+            {{ active_user.donor.donor_type|title }} Donor
+          {% else %}
+            User
+          {% endif %}
+        </span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <p class="sidebar-heading">Overview</p>
+      {% if active_user and active_user.role == 'ngo' %}
+        <a href="{{ url_for('ngo_dashboard') }}" class="{% if request.endpoint == 'ngo_dashboard' %}active{% endif %}">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          NGO Dashboard
+        </a>
+        <a href="{{ url_for('ngo_dashboard', module='food_waste') }}" class="{% if request.args.get('module') == 'food_waste' %}active{% endif %}">
+          <svg viewBox="0 0 24 24"><path d="M12 3a7 7 0 0 0-7 7c0 4 3 7 7 11 4-4 7-7 7-11a7 7 0 0 0-7-7z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          Food Surplus Queue
+        </a>
+        <a href="{{ url_for('ngo_dashboard', module='calamity_relief') }}" class="{% if request.args.get('module') == 'calamity_relief' %}active{% endif %}">
+          <svg viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+          Relief Grocery Queue
+        </a>
+      {% else %}
+        <a href="{{ url_for('donor_dashboard') }}" class="{% if request.endpoint == 'donor_dashboard' %}active{% endif %}">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Donor Dashboard
+        </a>
+        <a href="{{ url_for('food_waste') }}" class="{% if request.endpoint == 'food_waste' %}active{% endif %}">
+          <svg viewBox="0 0 24 24"><path d="M12 2v20M5 10l7-7 7 7"/></svg>
+          Donate Surplus Food
+        </a>
+        <a href="{{ url_for('calamity_relief') }}" class="{% if request.endpoint == 'calamity_relief' %}active{% endif %}">
+          <svg viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/></svg>
+          Donate Relief Groceries
+        </a>
+      {% endif %}
+
+      <p class="sidebar-heading">Coordination</p>
+      <a href="{{ url_for('tracking') }}" class="{% if request.endpoint == 'tracking' %}active{% endif %}">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        Donation Tracking
+      </a>
+      <a href="{{ url_for('vehicle_tracking') }}" class="{% if request.endpoint == 'vehicle_tracking' %}active{% endif %}">
+        <svg viewBox="0 0 24 24"><path d="M3 17h2m14 0h2M5 17H3V6h12v11m0-7h4l3 4v3h-3"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+        Vehicle Map (GPS)
+      </a>
+      <a href="{{ url_for('aiml') }}" class="{% if request.endpoint == 'aiml' %}active{% endif %}">
+        <svg viewBox="0 0 24 24"><path d="M12 2v4m0 12v4M4.9 4.9l2.8 2.8m8.6 8.6 2.8 2.8M2 12h4m12 0h4M4.9 19.1l2.8-2.8m8.6-8.6 2.8-2.8"/></svg>
+        AIML Matching
+      </a>
+      <a href="{{ url_for('logout') }}" class="sidebar-logout">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        Sign Out
+      </a>
+    </nav>
+  </aside>
+
+  <section class="dashboard-main">
+    {% block dashboard_content %}{% endblock %}
+  </section>
+</div>
+{% endblock %}

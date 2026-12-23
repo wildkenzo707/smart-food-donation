@@ -1,0 +1,210 @@
+{% extends "dashboard_base.html" %}
+{% block title %}NGO Dashboard — HarvestBridge{% endblock %}
+
+{% block dashboard_content %}
+<div class="dash-header">
+  <div>
+    <span class="eyebrow">NGO Coordination Console {% if ngo.is_demo %}&bull; Sample Organisation{% endif %}</span>
+    <h1>{{ ngo.organization_name }}</h1>
+    <p class="subtext">Service Area: {{ ngo.service_area }} ({{ ngo.city }}) &bull; Capacity: {{ ngo.capacity_kg|int }} kg</p>
+  </div>
+  <div class="dash-header-actions">
+    <a href="{{ url_for('ngo_dashboard') }}" class="btn btn-xs {% if module_filter == 'all' %}btn-primary{% else %}btn-outline{% endif %}">All Modules</a>
+    <a href="{{ url_for('ngo_dashboard', module='food_waste') }}" class="btn btn-xs {% if module_filter == 'food_waste' %}btn-primary{% else %}btn-outline{% endif %}">Food Surplus</a>
+    <a href="{{ url_for('ngo_dashboard', module='calamity_relief') }}" class="btn btn-xs {% if module_filter == 'calamity_relief' %}btn-accent{% else %}btn-outline{% endif %}">Relief Groceries</a>
+  </div>
+</div>
+
+<!-- NGO KPI Grid -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <span class="kpi-label">Incoming Requests</span>
+    <strong class="kpi-value text-orange">{{ counts.incoming }}</strong>
+    <span class="kpi-meta">{{ counts.high_priority }} marked High Priority</span>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-label">Available Food</span>
+    <strong class="kpi-value text-forest">{{ counts.food_available }}</strong>
+    <span class="kpi-meta">Perishable surplus listings</span>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-label">Available Groceries</span>
+    <strong class="kpi-value text-amber">{{ counts.relief_available }}</strong>
+    <span class="kpi-meta">Calamity relief dry rations</span>
+  </div>
+  <div class="kpi-card">
+    <span class="kpi-label">Delivered by You</span>
+    <strong class="kpi-value text-sage">{{ counts.delivered }}</strong>
+    <span class="kpi-meta">{{ counts.active }} currently active</span>
+  </div>
+</div>
+
+<div class="dash-charts-grid">
+  <div class="card">
+    <h3>NGO Profile Summary</h3>
+    <dl class="detail-list mt-sm">
+      <div><dt>Organisation</dt><dd>{{ ngo.organization_name }}</dd></div>
+      <div><dt>Contact Person</dt><dd>{{ ngo.contact_person or active_user.name }}</dd></div>
+      <div><dt>Accepted Modules</dt><dd>{{ ngo.accepted_modules|replace('_', ' ')|title }}</dd></div>
+      <div><dt>Accepted Categories</dt><dd>{{ ngo.accepted_categories }}</dd></div>
+      <div><dt>Address</dt><dd>{{ ngo.address or ngo.city }}</dd></div>
+    </dl>
+  </div>
+  <div class="card chart-card">
+    <h3>Available Donations Mix</h3>
+    <p class="subtext">Food Waste vs Relief Groceries currently in database</p>
+    <canvas id="ngoMixChart" height="200"></canvas>
+  </div>
+</div>
+
+<!-- Active Assigned Pickups (Status Transitions: Accepted -> Collected -> Delivered) -->
+<div class="card table-card mt-lg">
+  <div class="card-header-line table-pad">
+    <div>
+      <h3>Your Active Collection &amp; Delivery Queue</h3>
+      <p class="subtext">Advance workflow status: Accepted &rarr; Collected &rarr; Delivered. Changes update SQLite and Vehicle Tracking.</p>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Donation</th>
+          <th>Module</th>
+          <th>Qty</th>
+          <th>Location</th>
+          <th>Status</th>
+          <th>Update Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in assigned_active %}
+        <tr>
+          <td><a href="{{ url_for('tracking', code=d.donation_code) }}" class="code-link">{{ d.donation_code }}</a></td>
+          <td><strong>{{ d.item_name }}</strong><div class="subtext">{{ d.category_name }} &bull; {{ d.donor_org_name or d.donor_user_name }}</div></td>
+          <td><span class="module-pill {% if d.module_type == 'calamity_relief' %}pill-amber{% else %}pill-forest{% endif %}">{{ 'Relief' if d.module_type == 'calamity_relief' else 'Food' }}</span></td>
+          <td>{{ d.quantity|int if d.quantity == d.quantity|int else d.quantity }} {{ d.unit }}</td>
+          <td>{{ d.pickup_location }}</td>
+          <td><span class="status-pill status-{{ d.current_status|lower }}">{{ d.current_status }}</span></td>
+          <td class="action-cell">
+            {% if d.current_status == 'Accepted' %}
+              <form method="POST" action="{{ url_for('update_donation_status', donation_id=d.id) }}" class="inline-form">
+                <input type="hidden" name="status" value="Collected">
+                <button type="submit" class="btn btn-xs btn-primary">Mark Collected</button>
+              </form>
+            {% elif d.current_status == 'Collected' %}
+              <form method="POST" action="{{ url_for('update_donation_status', donation_id=d.id) }}" class="inline-form">
+                <input type="hidden" name="status" value="Delivered">
+                <button type="submit" class="btn btn-xs btn-primary">Mark Delivered</button>
+              </form>
+            {% endif %}
+            <a href="{{ url_for('vehicle_tracking', code=d.donation_code) }}" class="btn btn-xs btn-outline">Map</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-cell">No active accepted pickups assigned to your NGO right now.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Incoming Pending Requests -->
+<div class="card table-card mt-lg">
+  <div class="card-header-line table-pad">
+    <div>
+      <h3>Incoming Pending Donations</h3>
+      <p class="subtext">Sorted by risk/priority score so urgent cooked food appears first.</p>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Donation</th>
+          <th>Module</th>
+          <th>Qty</th>
+          <th>Donor Location</th>
+          <th>Priority</th>
+          <th>Review</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in incoming %}
+        <tr>
+          <td><a href="{{ url_for('tracking', code=d.donation_code) }}" class="code-link">{{ d.donation_code }}</a></td>
+          <td>
+            <strong>{{ d.item_name }}</strong>
+            <div class="subtext">{{ d.category_name }} &bull; {{ d.storage_type or 'Standard' }}</div>
+          </td>
+          <td><span class="module-pill {% if d.module_type == 'calamity_relief' %}pill-amber{% else %}pill-forest{% endif %}">{{ 'Relief' if d.module_type == 'calamity_relief' else 'Food' }}</span></td>
+          <td>{{ d.quantity|int if d.quantity == d.quantity|int else d.quantity }} {{ d.unit }}</td>
+          <td>{{ d.pickup_location }}<div class="subtext">{{ d.city }} &bull; {{ d.contact_phone }}</div></td>
+          <td>
+            <span class="priority-pill priority-{{ d.priority_level|lower }}">{{ d.priority_level }}</span>
+            <div class="subtext">Score: {{ d.risk_score }}/100</div>
+          </td>
+          <td class="action-cell">
+            <form method="POST" action="{{ url_for('update_donation_status', donation_id=d.id) }}" class="inline-form">
+              <input type="hidden" name="status" value="Accepted">
+              <button type="submit" class="btn btn-xs btn-primary">Accept</button>
+            </form>
+            <form method="POST" action="{{ url_for('update_donation_status', donation_id=d.id) }}" class="inline-form">
+              <input type="hidden" name="status" value="Rejected">
+              <button type="submit" class="btn btn-xs btn-danger-outline">Reject</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-cell">No pending donation requests match the selected filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- NGO History -->
+<div class="card table-card mt-lg">
+  <div class="card-header-line table-pad">
+    <h3>Completed &amp; Rejected History</h3>
+  </div>
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Donation</th>
+          <th>Module</th>
+          <th>Quantity</th>
+          <th>Updated</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in history %}
+        <tr>
+          <td><a href="{{ url_for('tracking', code=d.donation_code) }}" class="code-link">{{ d.donation_code }}</a></td>
+          <td><strong>{{ d.item_name }}</strong><div class="subtext">{{ d.category_name }}</div></td>
+          <td><span class="module-pill {% if d.module_type == 'calamity_relief' %}pill-amber{% else %}pill-forest{% endif %}">{{ 'Relief' if d.module_type == 'calamity_relief' else 'Food' }}</span></td>
+          <td>{{ d.quantity|int if d.quantity == d.quantity|int else d.quantity }} {{ d.unit }}</td>
+          <td class="subtext">{{ d.updated_at }}</td>
+          <td><span class="status-pill status-{{ d.current_status|lower }}">{{ d.current_status }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-cell">No completed or rejected history logged yet for this NGO.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  const ngoData = {{ chart_data|safe }};
+  drawDonutChart('ngoMixChart', ngoData.labels, ngoData.values, ['#1B4332', '#D96B27']);
+</script>
+{% endblock %}

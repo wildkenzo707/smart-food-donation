@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Vehicle &amp; GPS Tracking — HarvestBridge{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container hero-split-head">
+    <div>
+      <span class="eyebrow">Leaflet.js &bull; OpenStreetMap &bull; ESP32 + NEO-6M Ready</span>
+      <h1>Vehicle &amp; Delivery Tracking</h1>
+      <p>
+        Monitor pickup-to-NGO delivery routes using Leaflet.js and OpenStreetMap. Hardware integration is structured for
+        ESP32 + NEO-6M GPS modules; when hardware is offline, the map switches to a clearly labelled simulated mode.
+      </p>
+    </div>
+    <div class="hero-side-stat">
+      <strong>Mode: Simulated Demo</strong>
+      <span>No physical ESP32 hardware is attached. Sample waypoints are marked clearly.</span>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="safety-banner banner-info">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>
+    <div>
+      <strong>Simulated Tracking Notice:</strong>
+      Coordinates displayed below are <strong>sample demonstration coordinates</strong> generated between pickup and NGO drop-off points.
+      They are <em>not</em> live GPS signals. Real ESP32 + NEO-6M telemetry can be posted to <code>POST /api/gps/update</code>.
+    </div>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container tracking-grid">
+    <!-- Active Vehicles List -->
+    <div class="info-stack">
+      <div class="card">
+        <h3>Active &amp; Recent Deliveries</h3>
+        <div class="compact-list mt-sm" id="deliveryList">
+          {% for d in deliveries %}
+          <a href="{{ url_for('vehicle_tracking', code=d.donation_code) }}" class="compact-item tracking-list-item {% if active_delivery and active_delivery.donation_code == d.donation_code %}active{% endif %}">
+            <div>
+              <span class="code-link">{{ d.donation_code }}</span>
+              <strong>{{ d.vehicle_label }}</strong>
+              <span class="subtext">{{ d.item_name }} &rarr; {{ d.ngo_name }}</span>
+            </div>
+            <span class="status-pill status-{{ d.current_status|lower }}">{{ d.gps_status.replace('Simulated ', '') }}</span>
+          </a>
+          {% else %}
+            <p class="subtext">No accepted deliveries yet. Accept a donation in the NGO Dashboard to create a vehicle route.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if active_delivery %}
+      <div class="card">
+        <h3>Selected Vehicle Details</h3>
+        <dl class="detail-list mt-sm">
+          <div><dt>Donation Code</dt><dd>{{ active_delivery.donation_code }}</dd></div>
+          <div><dt>Vehicle</dt><dd>{{ active_delivery.vehicle_label }}</dd></div>
+          <div><dt>Driver / Volunteer</dt><dd>{{ active_delivery.driver_name }}</dd></div>
+          <div><dt>Tracking Mode</dt><dd><span class="demo-badge">{{ active_delivery.tracking_mode|upper }}</span></dd></div>
+          <div><dt>GPS Status</dt><dd id="gpsStatusLabel">{{ active_delivery.gps_status }}</dd></div>
+          <div><dt>Current Coords</dt><dd><code id="liveCoords">{{ '%.5f'|format(active_delivery.current_lat or 12.9716) }}, {{ '%.5f'|format(active_delivery.current_lng or 77.5946) }}</code></dd></div>
+          <div><dt>Last Ping</dt><dd>{{ active_delivery.last_ping_at or 'N/A' }}</dd></div>
+        </dl>
+
+        <div class="sim-controls mt-md">
+          <button type="button" class="btn btn-primary btn-sm" id="btnStartSim">Play Simulated Route</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnStepSim">Step +1</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnResetSim">Reset</button>
+        </div>
+        <div class="progress-wrap mt-sm">
+          <div class="progress-track"><div class="progress-fill" id="simProgressBar" style="width: 12%"></div></div>
+          <span class="subtext" id="simStepText">Simulated Waypoint 0 (Demo Pickup Point)</span>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Map Container -->
+    <div class="info-stack">
+      <div class="card map-card">
+        <div class="card-header-line">
+          <div>
+            <h3>Interactive Route Map</h3>
+            <p class="subtext">Leaflet.js + OpenStreetMap tiles (with automatic offline schematic fallback).</p>
+          </div>
+          <span class="demo-badge">Simulated Coordinates</span>
+        </div>
+        <div id="vehicleMap" class="vehicle-map" aria-label="Interactive delivery vehicle map"></div>
+        <div id="offlineMapFallback" class="offline-map-fallback" style="display: none;">
+          <p class="subtext"><strong>Offline Map Preview:</strong> OpenStreetMap tiles could not be loaded (no internet connection). Showing schematic coordinate plot instead.</p>
+          <canvas id="schematicCanvas" width="700" height="340"></canvas>
+        </div>
+      </div>
+
+      <!-- ESP32 + NEO-6M Hardware Integration Panel -->
+      <div class="card">
+        <div class="card-header-line">
+          <div>
+            <h3>ESP32 + NEO-6M Hardware Integration Structure</h3>
+            <p class="subtext">Ready for future live telemetry via <code>gps_tracker.py</code> and <code>POST /api/gps/update</code>.</p>
+          </div>
+          <span class="module-pill pill-sage">IoT Ready</span>
+        </div>
+        <div class="two-col mt-sm">
+          <div>
+            <h4>Pin Wiring</h4>
+            <ul class="check-list">
+              <li><strong>NEO-6M TX</strong> &rarr; ESP32 GPIO16 (RX2)</li>
+              <li><strong>NEO-6M RX</strong> &rarr; ESP32 GPIO17 (TX2)</li>
+              <li><strong>VCC / GND</strong> &rarr; 3.3V or 5V regulated / GND</li>
+              <li>Parse NMEA sentences with <code>TinyGPS++</code></li>
+            </ul>
+          </div>
+          <div>
+            <h4>JSON Payload Format</h4>
+            <pre class="code-block"><code>{
+  "donation_code": "{{ active_delivery.donation_code if active_delivery else 'FD-DEMO-102' }}",
+  "lat": 12.9768,
+  "lng": 77.6348,
+  "device_id": "ESP32-VAN-01"
+}</code></pre>
+          </div>
+        </div>
+        <details class="mt-sm">
+          <summary class="code-summary">View Sample ESP32 Arduino Sketch</summary>
+          <pre class="code-block"><code>{{ esp32_sketch }}</code></pre>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  window.TRACKING_DATA = {
+    activeCode: "{{ active_delivery.donation_code if active_delivery else '' }}",
+    routePoints: {{ route_points_json|safe }},
+    deliveries: {{ deliveries_json|safe }}
+  };
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{{ url_for('static', filename='js/tracking.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Natural Calamity Relief Management — HarvestBridge{% endblock %}
+{% block body_class %}relief-theme{% endblock %}
+
+{% block content %}
+<!-- Visually separate hero aesthetic (Warm Terracotta-Amber & Deep Slate) -->
+<section class="page-hero hero-relief">
+  <div class="container hero-split-head">
+    <div>
+      <span class="module-tag tag-light-amber">Module 02 &bull; Individual Citizens &amp; Disaster Relief</span>
+      <h1>Natural Calamity Relief Management</h1>
+      <p>
+        A dedicated relief grocery channel for individuals supporting communities during floods, storms, and other
+        emergencies. Sealed staples—rice, wheat, pulses, sugar, and ration kits—are kept separate from perishable restaurant food.
+      </p>
+    </div>
+    <div class="hero-side-stat side-stat-amber">
+      <strong>Shelf-Stable Staples</strong>
+      <span>Dry groceries suitable for emergency relief camps &amp; ration packs.</span>
+    </div>
+  </div>
+</section>
+
+<!-- Relief Categories Strip -->
+<div class="container">
+  <div class="grocery-strip">
+    <div class="grocery-chip">Rice</div>
+    <div class="grocery-chip">Wheat</div>
+    <div class="grocery-chip">Pulses</div>
+    <div class="grocery-chip">Sugar</div>
+    <div class="grocery-chip">Other Essential Groceries</div>
+  </div>
+</div>
+
+{% if created_donation and recommendations %}
+<section class="section-tight">
+  <div class="container">
+    <div class="card result-highlight result-relief">
+      <div class="result-head">
+        <div>
+          <span class="module-pill pill-amber">Relief Grocery Saved &bull; {{ created_donation.donation_code }}</span>
+          <h2>Relief Donation Logged: {{ created_donation.item_name }}</h2>
+          <p>{{ created_donation.quantity }} {{ created_donation.unit }} &bull; {{ created_donation.pickup_location }}, {{ created_donation.city }}</p>
+        </div>
+        <div class="risk-meter-box priority-box-{{ risk.priority_level|lower }}">
+          <span class="risk-label">Spoilage Risk</span>
+          <strong>{{ risk.score }}/100</strong>
+          <span class="priority-pill priority-{{ risk.priority_level|lower }}">{{ risk.priority_level }} Risk</span>
+        </div>
+      </div>
+      <p class="risk-explanation">{{ risk.explanation }}</p>
+      <h3 class="mt-lg">Recommended Relief NGOs</h3>
+      <div class="rec-grid">
+        {% for rec in recommendations %}
+        <div class="rec-card">
+          <div class="rec-top">
+            <div>
+              <strong>{{ rec.organization_name }}</strong>
+              <span class="subtext">{{ rec.service_area }} ({{ rec.city }})</span>
+            </div>
+            <span class="match-score score-amber">{{ rec.score }}%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill fill-amber" style="width: {{ rec.score }}%"></div></div>
+          <ul class="reason-list">
+            {% for r in rec.reasons[:3] %}<li>{{ r }}</li>{% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="result-actions">
+        <a href="{{ url_for('donor_dashboard') }}" class="btn btn-accent">Go to Donor Dashboard</a>
+        <a href="{{ url_for('tracking', code=created_donation.donation_code) }}" class="btn btn-outline">Track Relief Shipment</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="container two-col-wide">
+    <div class="card card-relief-border">
+      <div class="card-header-line">
+        <div>
+          <h2>Donate Relief Groceries</h2>
+          <p class="subtext">Please donate sealed, unopened dry packets with valid printed expiry dates.</p>
+        </div>
+        <span class="module-pill pill-amber">Calamity Relief</span>
+      </div>
+
+      {% if not active_user %}
+        <div class="auth-prompt prompt-amber">
+          <p><strong>Sign in as an Individual Donor</strong> to submit grocery donations for relief coordination.</p>
+          <div class="btn-row">
+            <a href="{{ url_for('login', next=url_for('calamity_relief')) }}" class="btn btn-accent btn-sm">Sign In</a>
+            <a href="{{ url_for('register', type='individual') }}" class="btn btn-outline btn-sm">Register as Individual</a>
+          </div>
+        </div>
+      {% elif active_user.role == 'ngo' %}
+        <div class="auth-prompt prompt-amber">
+          <p>You are signed in as an <strong>NGO</strong>. Open your Calamity Relief queue to accept and dispatch grocery kits.</p>
+          <a href="{{ url_for('ngo_dashboard', module='calamity_relief') }}" class="btn btn-accent btn-sm">Open Relief Queue</a>
+        </div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('calamity_relief') }}" class="form-stack">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="cr-category">Grocery Category *</label>
+            <select id="cr-category" name="category_id" required onchange="syncReliefUnit(this)">
+              {% for cat in categories %}
+                <option value="{{ cat.id }}" data-unit="{{ cat.default_unit }}">{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cr-item">Item Name / Pack Details *</label>
+            <input type="text" id="cr-item" name="item_name" placeholder="e.g., Sealed 5 kg Sona Masoori Rice Bags" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="cr-desc">Additional Details (Expiry, Packing, Notes)</label>
+          <textarea id="cr-desc" name="description" rows="3" placeholder="Mention brand/pack size, seal condition, or if bundled as family ration kits."></textarea>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="cr-qty">Quantity *</label>
+            <input type="number" id="cr-qty" name="quantity" min="1" step="0.5" placeholder="e.g., 25" required>
+          </div>
+          <div class="form-group">
+            <label for="cr-unit">Unit</label>
+            <select id="cr-unit" name="unit">
+              <option value="kg">kg</option>
+              <option value="kits">kits</option>
+              <option value="packs">packs</option>
+              <option value="bags">bags</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cr-storage">Packaging Type</label>
+            <select id="cr-storage" name="storage_type">
+              <option value="Dry / Sealed">Dry / Factory Sealed</option>
+              <option value="Room Temp / Packaged">Boxed / Bundled Ration Kit</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="cr-location">Pickup Location / Area *</label>
+            <input type="text" id="cr-location" name="pickup_location" placeholder="e.g., 42 4th Cross, Jayanagar" value="{{ active_user.donor.address if active_user and active_user.donor and active_user.donor.address else '' }}" required>
+          </div>
+          <div class="form-group">
+            <label for="cr-city">City *</label>
+            <input type="text" id="cr-city" name="city" placeholder="e.g., Bengaluru" value="{{ active_user.donor.city if active_user and active_user.donor else '' }}" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="cr-phone">Contact Phone *</label>
+          <input type="text" id="cr-phone" name="contact_phone" placeholder="+91-98765-00000" value="{{ active_user.phone if active_user and active_user.phone else '' }}" required>
+        </div>
+
+        <button type="submit" class="btn btn-accent btn-lg">Submit Relief Grocery Donation</button>
+      </form>
+    </div>
+
+    <aside class="info-stack">
+      <div class="card card-relief-soft">
+        <h3>Why This Module Is Separate</h3>
+        <ul class="check-list check-amber">
+          <li>Long shelf-life groceries can be batched into relief camp shipments.</li>
+          <li>NGOs specialising in disaster logistics get prioritised automatically.</li>
+          <li>Separate tracking code prefix (<code>CR-</code> vs <code>FD-</code>) avoids confusion.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Recent Relief Grocery Donations</h3>
+        <div class="compact-list">
+          {% for d in recent_donations %}
+          <div class="compact-item">
+            <div>
+              <a href="{{ url_for('tracking', code=d.donation_code) }}" class="code-link">{{ d.donation_code }}</a>
+              <strong>{{ d.item_name }}</strong>
+              <span class="subtext">{{ d.category_name }} &bull; {{ d.quantity|int if d.quantity == d.quantity|int else d.quantity }} {{ d.unit }}</span>
+            </div>
+            <span class="status-pill status-{{ d.current_status|lower }}">{{ d.current_status }}</span>
+          </div>
+          {% else %}
+            <p class="subtext">No calamity relief donations yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Representing a Restaurant or Cafe?</h4>
+        <p class="subtext">Switch to the green Food Waste Management module for perishable cooked meals and surplus food.</p>
+        <a href="{{ url_for('food_waste') }}" class="btn btn-primary btn-sm">Open Food Waste Module</a>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function syncReliefUnit(sel) {
+    const opt = sel.options[sel.selectedIndex];
+    const unit = opt.getAttribute('data-unit');
+    const unitSelect = document.getElementById('cr-unit');
+    if (unit && unitSelect) {
+      for (let i = 0; i < unitSelect.options.length; i++) {
+        if (unitSelect.options[i].value === unit) {
+          unitSelect.selectedIndex = i;
+          break;
+        }
+      }
+    }
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Contact Us — HarvestBridge{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Contact &amp; Feedback</span>
+    <h1>Get in Touch with the Project Team</h1>
+    <p>Questions, NGO onboarding requests, or academic review feedback? Messages are saved directly to SQLite.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container two-col">
+    <div class="card">
+      <h2>Send a Message</h2>
+      <form method="POST" action="{{ url_for('contact') }}" class="form-stack">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="name">Full Name *</label>
+            <input type="text" id="name" name="name" placeholder="Enter your name" required>
+          </div>
+          <div class="form-group">
+            <label for="email">Email Address *</label>
+            <input type="email" id="email" name="email" placeholder="you@example.com" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="subject">Subject *</label>
+          <input type="text" id="subject" name="subject" placeholder="e.g., NGO Partnership or Project Query" required>
+        </div>
+        <div class="form-group">
+          <label for="message">Message *</label>
+          <textarea id="message" name="message" rows="5" placeholder="Write your message here..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Submit Message</button>
+      </form>
+    </div>
+
+    <div class="info-stack">
+      <div class="card">
+        <h3>Project Details (Demo Contact)</h3>
+        <dl class="detail-list">
+          <div><dt>Project</dt><dd>Smart Food Waste Reduction &amp; Food Donation Platform</dd></div>
+          <div><dt>Department</dt><dd>Computer Science &amp; Engineering (AIML) — 3rd Semester</dd></div>
+          <div><dt>Email</dt><dd>support@harvestbridge.demo</dd></div>
+          <div><dt>Phone</dt><dd>+91-80-0000-0000 (Demonstration Contact)</dd></div>
+          <div><dt>Demo Zone</dt><dd>Bengaluru, Karnataka, India</dd></div>
+        </dl>
+      </div>
+      <div class="card disclaimer-card">
+        <h3>Important Safety Disclaimer</h3>
+        <p>
+          HarvestBridge is a coordination platform prototype. Physical inspection, temperature control, packaging
+          hygiene, and safe consumption verification remain the responsibility of the donating party and the receiving NGO.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}AIML Recommendation &amp; Risk Review — HarvestBridge{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container hero-split-head">
+    <div>
+      <span class="eyebrow">Artificial Intelligence &amp; Machine Learning Module</span>
+      <h1>NGO Recommendation &amp; Food-Risk Review</h1>
+      <p>
+        Test how our platform ranks NGOs and prioritises surplus food pickups using transparent weighted rules
+        paired with Scikit-learn TF-IDF cosine similarity.
+      </p>
+    </div>
+    <div class="hero-side-stat">
+      <strong>Honest Prototype</strong>
+      <span>{{ engine.mode }}</span>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="safety-banner banner-info">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>
+    <div>
+      <strong>Transparency Disclosure:</strong>
+      {{ engine.note }}
+      <span class="subtext">Scikit-learn status: <strong>{{ 'Installed & Active (TF-IDF)' if engine.sklearn_available else 'Fallback Rule-Only Mode' }}</strong></span>
+    </div>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container two-col-wide">
+    <!-- Interactive Input Form -->
+    <div class="card">
+      <h2>Simulate a Donation Match</h2>
+      <p class="subtext">Change location, category, quantity, or pickup window to see the ranking update.</p>
+      <form method="POST" action="{{ url_for('aiml') }}" class="form-stack mt-md">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="ai-mod">Module</label>
+            <select id="ai-mod" name="module_type">
+              <option value="food_waste" {% if sample_input.module_type == 'food_waste' %}selected{% endif %}>Food Waste Management</option>
+              <option value="calamity_relief" {% if sample_input.module_type == 'calamity_relief' %}selected{% endif %}>Natural Calamity Relief</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="ai-cat">Donation Category</label>
+            <select id="ai-cat" name="category_name">
+              {% for cat in categories %}
+                <option value="{{ cat.name }}" {% if sample_input.category_name == cat.name %}selected{% endif %}>{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="ai-name">Item Name</label>
+          <input type="text" id="ai-name" name="item_name" value="{{ sample_input.item_name }}">
+        </div>
+
+        <div class="form-group">
+          <label for="ai-desc">Description (used by TF-IDF similarity)</label>
+          <textarea id="ai-desc" name="description" rows="2">{{ sample_input.description }}</textarea>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="ai-qty">Quantity</label>
+            <input type="number" id="ai-qty" name="quantity" min="1" step="1" value="{{ sample_input.quantity }}">
+          </div>
+          <div class="form-group">
+            <label for="ai-hrs">Window (hours)</label>
+            <input type="number" id="ai-hrs" name="availability_hours" min="0.5" step="0.5" value="{{ sample_input.availability_hours }}">
+          </div>
+          <div class="form-group">
+            <label for="ai-storage">Storage</label>
+            <select id="ai-storage" name="storage_type">
+              <option value="Hot / Insulated" {% if sample_input.storage_type == 'Hot / Insulated' %}selected{% endif %}>Hot / Insulated</option>
+              <option value="Refrigerated" {% if sample_input.storage_type == 'Refrigerated' %}selected{% endif %}>Refrigerated</option>
+              <option value="Dry / Sealed" {% if sample_input.storage_type == 'Dry / Sealed' %}selected{% endif %}>Dry / Sealed</option>
+              <option value="Open / Ambient" {% if sample_input.storage_type == 'Open / Ambient' %}selected{% endif %}>Open / Ambient</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="ai-loc">Pickup Area</label>
+            <input type="text" id="ai-loc" name="pickup_location" value="{{ sample_input.pickup_location }}">
+          </div>
+          <div class="form-group">
+            <label for="ai-city">City</label>
+            <input type="text" id="ai-city" name="city" value="{{ sample_input.city }}">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Run Recommendation &amp; Risk Review</button>
+      </form>
+
+      <div class="weights-box mt-lg">
+        <h4>Scoring Weights (100 Points Total)</h4>
+        <ul>
+          {% for name, pts in engine.weights.items() %}
+          <li><span>{{ name }}</span><strong>{{ pts }} pts</strong></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <!-- Results Column -->
+    <div class="info-stack">
+      <!-- Food Risk Prioritisation Output -->
+      <div class="card">
+        <div class="card-header-line">
+          <div>
+            <h3>Food-Risk Review &amp; Prioritisation</h3>
+            <p class="subtext">{{ risk_result.method }}</p>
+          </div>
+          <div class="risk-badge-lg priority-box-{{ risk_result.priority_level|lower }}">
+            <strong>{{ risk_result.score }}/100</strong>
+            <span>{{ risk_result.priority_level }} Priority</span>
+          </div>
+        </div>
+        <p class="mt-sm">{{ risk_result.explanation }}</p>
+
+        <div class="factor-list mt-md">
+          {% for f in risk_result.factors %}
+          <div class="factor-row">
+            <div>
+              <strong>{{ f.factor }}:</strong> {{ f.value }}
+              <span class="subtext">{{ f.note }}</span>
+            </div>
+            <span class="pts-chip">+{{ f.points }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        <p class="subtext mt-sm">{{ risk_result.advisory }}</p>
+      </div>
+
+      <!-- Ranked NGO Recommendations -->
+      <div class="card">
+        <h3>Ranked NGO Recommendations</h3>
+        <p class="subtext">Each card explains why the NGO scored as it did.</p>
+
+        <div class="rec-detail-list mt-md">
+          {% for rec in recommendations %}
+          <div class="rec-detail-card">
+            <div class="rec-top">
+              <div>
+                <span class="demo-badge">{% if rec.is_demo %}Sample NGO{% else %}Registered NGO{% endif %}</span>
+                <h4>#{{ loop.index }} &bull; {{ rec.organization_name }}</h4>
+                <p class="subtext">
+                  {{ rec.service_area }} ({{ rec.city }})
+                  {% if rec.distance_km is not none %} &bull; ~{{ rec.distance_km }} km away{% endif %}
+                </p>
+              </div>
+              <div class="match-score-box">
+                <strong>{{ rec.score }}%</strong>
+                <span>{{ rec.fit_label }}</span>
+              </div>
+            </div>
+
+            <div class="progress-track"><div class="progress-fill" style="width: {{ rec.score }}%"></div></div>
+
+            <div class="breakdown-chips">
+              <span>Module: {{ rec.breakdown.module }}/25</span>
+              <span>Category: {{ rec.breakdown.category }}/25</span>
+              <span>Location: {{ rec.breakdown.location }}/25</span>
+              <span>Capacity: {{ rec.breakdown.capacity }}/15</span>
+              <span>TF-IDF: {{ rec.breakdown.tfidf_similarity }}/10</span>
+            </div>
+
+            <ul class="reason-list">
+              {% for r in rec.reasons %}<li>{{ r }}</li>{% endfor %}
+            </ul>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
